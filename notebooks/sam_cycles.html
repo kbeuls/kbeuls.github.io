@@ -3,7 +3,7 @@
 <html lang="en">
 <head><meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>sam_cycles</title><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.1.10/require.min.js"></script>
+<title>PyFCG Walkthrough Tutorial: A small grammar for "Sam cycles"</title><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.1.10/require.min.js"></script>
 <style type="text/css">
     pre { line-height: 125%; }
 td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
@@ -7803,7 +7803,7 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="Walkthrough:-%E2%80%9CSam-cycles%E2%80%9D">Walkthrough: “Sam cycles”<a class="anchor-link" href="#Walkthrough:-%E2%80%9CSam-cycles%E2%80%9D">¶</a></h1><p>This notebook builds a small FCG grammar for the sentence <em>Sam cycles</em>, following the comprehension and production diagram (<code>sam-cycles.pdf</code>). The grammar has four constructions:</p>
+<h1 id="PyFCG-Walkthrough-Tutorial:-A-small-grammar-for-%22Sam-cycles%22">PyFCG Walkthrough Tutorial: A small grammar for "Sam cycles"<a class="anchor-link" href="#PyFCG-Walkthrough-Tutorial:-A-small-grammar-for-%22Sam-cycles%22">¶</a></h1><p>This notebook builds a small FCG grammar for the sentence <em>Sam cycles</em>. The grammar has four constructions:</p>
 <table>
 <thead>
 <tr>
@@ -7865,12 +7865,40 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Setting-up-the-agent-and-grammar">Setting up the agent and grammar<a class="anchor-link" href="#Setting-up-the-agent-and-grammar">¶</a></h2><p>We create an agent and configure its grammar:</p>
+<h2 id="Setting-up-the-agent-and-grammar">Setting up the agent and grammar<a class="anchor-link" href="#Setting-up-the-agent-and-grammar">¶</a></h2><p>We create an agent called Kim and configure its grammar. Utterances are de-rendered into <code>sequence</code> predicates, PyFCG's default, so no render or de-render setting is needed. A sequence predicate holds a string with its left and right boundaries, for example <code>sequence("Sam", ?sam-left, ?sam-right)</code>.</p>
+<h3 id="Goal-tests">Goal tests<a class="anchor-link" href="#Goal-tests">¶</a></h3><p>Comprehension and formulation are search processes: FCG keeps applying constructions to the transient structure until it reaches a solution. Goal tests decide when a node in that search counts as a solution. They are set separately for comprehension (<code>parse-goal-tests</code>) and production (<code>production-goal-tests</code>), and a node is a solution only when every test in the list succeeds.</p>
+<p>PyFCG's defaults are:</p>
+<table>
+<thead>
+<tr>
+<th>setting</th>
+<th>default goal tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parse-goal-tests</code></td>
+<td><code>:no-applicable-cxns</code>, <code>:no-sequence-in-root</code></td>
+</tr>
+<tr>
+<td><code>production-goal-tests</code></td>
+<td><code>:no-applicable-cxns</code>, <code>:no-meaning-in-root</code></td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li>Utterances are de-rendered into <code>sequence</code> predicates, PyFCG's default, so no render or de-render setting is needed. A sequence predicate holds a string with its left and right boundaries, for example <code>sequence("Sam", ?sam-left, ?sam-right)</code>.</li>
-<li>Comprehension and formulation stop when no construction applies any more.</li>
-<li><code>syn-args</code> and <code>sem-args</code> are ordered sequences. In this grammar, <code>syn-args</code> holds a word's left and right boundaries.</li>
+<li><code>:no-applicable-cxns</code> succeeds when no construction can apply any more.</li>
+<li><code>:no-sequence-in-root</code> succeeds when every <code>sequence</code> predicate of the utterance has been taken up by a construction, so no part of the utterance is left unprocessed in the root.</li>
+<li><code>:no-meaning-in-root</code> succeeds when every meaning predicate has been taken up by a construction, so all of the meaning has been expressed.</li>
 </ul>
+<p>In this notebook we keep only <code>:no-applicable-cxns</code>: comprehension and formulation stop as soon as no construction applies any more, even if part of the input was not used. This keeps the setup minimal. Add the other tests back if you want comprehension or formulation to fail when words or meanings are left over.</p>
+<h3 id="Feature-types">Feature types<a class="anchor-link" href="#Feature-types">¶</a></h3><p>The type of a feature tells FCG how to match and merge its values:</p>
+<ul>
+<li><code>sequence</code>: an ordered list. Values are matched element by element, so the first element in a construction matches the first element in the transient structure.</li>
+<li><code>set</code>: an unordered collection. The order of the elements doesn't matter, and a construction can match a value that holds more elements than the construction mentions.</li>
+<li><code>set-of-predicates</code>: a set whose elements are predicates, used for <code>form</code> and <code>meaning</code>.</li>
+</ul>
+<p>PyFCG declares some features by default: <code>form</code> and <code>meaning</code> are sets of predicates, <code>subunits</code> and <code>footprints</code> are sets, and <code>args</code>, <code>form-args</code> and <code>meaning-args</code> are sequences. Our grammar uses its own argument features, <code>syn-args</code> and <code>sem-args</code>, so we declare them as sequences with <code>set_feature_types</code>. Their order matters: <code>syn-args</code> holds a word's left boundary first and its right boundary second, and the <code>intransitive-cxn</code> relies on that order to check that the noun comes directly before the verb.</p>
 </div>
 </div>
 </div>
@@ -8034,7 +8062,7 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="The-routine-aspect-construction">The routine-aspect construction<a class="anchor-link" href="#The-routine-aspect-construction">¶</a></h2><p>The <code>routine-aspect-cxn</code> has an empty contributing pole (∅ in the diagram) and creates no new unit.</p>
+<h2 id="The-routine-aspect-construction">The routine-aspect construction<a class="anchor-link" href="#The-routine-aspect-construction">¶</a></h2><p>The <code>routine-aspect-cxn</code> has an empty contributing pole and creates no new unit.</p>
 <ul>
 <li>In comprehension, it matches any present-tense verb unit and merges <code>aspect(?y, routine)</code> into that unit's meaning.</li>
 <li>In production, it takes <code>aspect(?y, routine)</code> from the input and requires the action unit to be in the present tense.</li>
@@ -8147,7 +8175,7 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Comprehension">Comprehension<a class="anchor-link" href="#Comprehension">¶</a></h2><p>With the <code>trace-fcg</code> monitor on, the web interface shows each construction application step by step. The steps should follow the top row of the diagram: <code>sam-cxn</code> → <code>cycles-cxn</code> → <code>intransitive-cxn</code> → <code>routine-aspect-cxn</code>.</p>
+<h2 id="Comprehension">Comprehension<a class="anchor-link" href="#Comprehension">¶</a></h2><p>With the <code>trace-fcg</code> monitor on, the web interface shows each construction application step by step. The order in which the constructions apply can differ: <code>cycles-cxn</code> can apply before <code>sam-cxn</code>, for example, and <code>routine-aspect-cxn</code> can apply as soon as the verb unit exists. The resulting meaning is the same.</p>
 <p>The expected meaning is {<code>person(?x)</code>, <code>name(?x, ?n)</code>, <code>name(?n)</code>, <code>op1(?n, "Sam")</code>, <code>cycle-01(?y)</code>, <code>arg0(?y, ?x)</code>, <code>aspect(?y, routine)</code>}, with fresh variable names. In Penman notation:</p>
 <pre><code>(y / cycle-01
    :arg0 (x / person
